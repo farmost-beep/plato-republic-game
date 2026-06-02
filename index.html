@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>洞穴之外 · 柏拉图《理想国》通关游戏</title>
+<style>
+:root {
+  --bg: #0a0806; --bg2: #14100e; --bg3: #1e1814;
+  --text: #d4cec4; --text2: #8a8078; --text3: #5a5048;
+  --accent: #d4a040; --accent2: #e8c060;
+  --gold: #c49030; --border: #2a2218;
+  --green: #4a9a5a; --red: #b04840;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:-apple-system,'Noto Sans SC','PingFang SC',serif; background:var(--bg); color:var(--text); line-height:1.8; min-height:100vh; }
+.game-container { max-width:680px; margin:0 auto; padding:20px 16px; min-height:100vh; display:flex; flex-direction:column; }
+
+/* Header progress */
+.header { display:flex; align-items:center; justify-content:space-between; padding:12px 0; border-bottom:1px solid var(--border); margin-bottom:20px; flex-shrink:0; }
+.header .title { font-size:14px; font-weight:700; letter-spacing:1px; }
+.header .title span { color:var(--accent); }
+.header .progress { font-size:12px; color:var(--text3); }
+.header .progress strong { color:var(--accent); }
+
+/* Progress bar */
+.progress-bar { display:flex; gap:4px; margin-bottom:24px; flex-shrink:0; }
+.progress-step { flex:1; height:4px; border-radius:2px; background:var(--bg3); transition:background .3s; }
+.progress-step.done { background:var(--accent); }
+.progress-step.current { background:var(--accent2); box-shadow:0 0 8px rgba(212,160,64,0.3); }
+
+/* Chapter header */
+.chapter { text-align:center; margin-bottom:20px; flex-shrink:0; }
+.chapter .num { font-size:11px; letter-spacing:3px; color:var(--text3); }
+.chapter h1 { font-size:clamp(20px,4vw,28px); font-weight:700; margin:4px 0; letter-spacing:1px; }
+.chapter .source { font-size:12px; color:var(--text3); font-style:italic; }
+
+/* Story / Scenario */
+.scene { background:var(--bg2); border:1px solid var(--border); border-radius:12px; padding:20px 18px; margin-bottom:16px; flex-shrink:0; }
+.scene .icon { font-size:36px; text-align:center; margin-bottom:8px; }
+.scene .text { font-size:15px; color:var(--text2); line-height:1.9; text-align:justify; }
+.scene .highlight { color:var(--accent); font-weight:500; }
+
+/* Choices */
+.choices { display:flex; flex-direction:column; gap:8px; margin-bottom:16px; flex-shrink:0; }
+.choice {
+  padding:14px 16px; border:1px solid var(--border); border-radius:10px;
+  background:var(--bg3); cursor:pointer; transition:all .2s;
+  font-size:14px; color:var(--text); text-align:left; font-family:inherit; line-height:1.6;
+}
+.choice:hover { border-color:var(--accent); background:rgba(212,160,64,0.06); }
+.choice.selected { border-color:var(--accent); background:rgba(212,160,64,0.1); }
+.choice.correct { border-color:var(--green); background:rgba(74,154,90,0.1); }
+.choice.wrong { border-color:var(--red); background:rgba(176,72,64,0.1); }
+.choice.disabled { pointer-events:none; opacity:.6; }
+
+/* Feedback */
+.feedback {
+  display:none; padding:14px 16px; border-radius:8px; margin-bottom:16px;
+  font-size:14px; line-height:1.7; border:1px solid; flex-shrink:0;
+}
+.feedback.show { display:block; animation:fadeIn .3s; }
+.feedback.good { background:rgba(74,154,90,0.08); border-color:rgba(74,154,90,0.2); color:var(--green); }
+.feedback.bad { background:rgba(176,72,64,0.08); border-color:rgba(176,72,64,0.2); color:var(--red); }
+.feedback .cite { font-size:12px; color:var(--text3); font-style:italic; margin-top:6px; padding-top:6px; border-top:1px solid var(--border); }
+@keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+/* Next button */
+.next-btn {
+  display:none; padding:12px 0; width:100%; border:none; border-radius:8px;
+  background:linear-gradient(135deg,var(--accent),var(--gold)); color:#fff;
+  font-size:15px; font-weight:600; cursor:pointer; font-family:inherit;
+  transition:.2s; flex-shrink:0;
+}
+.next-btn:hover { opacity:.9; transform:translateY(-1px); }
+.next-btn.show { display:block; }
+
+/* End screen */
+.end-screen { display:none; flex-direction:column; align-items:center; justify-content:center; flex:1; text-align:center; padding:40px 0; }
+.end-screen.show { display:flex; }
+.end-screen .icon { font-size:64px; margin-bottom:12px; }
+.end-screen h1 { font-size:28px; font-weight:900; color:var(--accent); margin-bottom:6px; }
+.end-screen p { font-size:15px; color:var(--text2); max-width:500px; margin-bottom:20px; }
+.end-screen .stats { display:flex; gap:24px; margin-bottom:20px; }
+.end-screen .stat { text-align:center; }
+.end-screen .stat .num { font-size:32px; font-weight:900; color:var(--accent); }
+.end-screen .stat .lbl { font-size:12px; color:var(--text3); }
+.end-screen .summary { background:var(--bg2); border:1px solid var(--border); border-radius:10px; padding:16px 20px; font-size:13px; color:var(--text2); text-align:left; max-width:500px; margin-bottom:16px; line-height:1.8; }
+.end-screen .summary strong { color:var(--accent); }
+.end-screen .restart-btn { padding:12px 32px; border:none; border-radius:8px; background:var(--bg3); color:var(--text2); font-size:14px; cursor:pointer; font-family:inherit; border:1px solid var(--border); }
+.end-screen .restart-btn:hover { color:var(--text); border-color:var(--accent); }
+
+/* Reading list */
+.reading { max-width:500px; text-align:left; padding:12px 16px; background:var(--bg2); border:1px solid var(--border); border-radius:8px; margin-bottom:12px; }
+.reading .title { font-size:13px; font-weight:600; color:var(--accent); }
+.reading .detail { font-size:11px; color:var(--text3); }
+</style>
+</head>
+<body>
+
+<div class="game-container" id="app">
+  <div class="header">
+    <div class="title">▎洞穴之外 · <span>理想国</span></div>
+    <div class="progress">第 <strong id="levelNum">1</strong>/<span id="totalLevels">7</span> 卷</div>
+  </div>
+  <div class="progress-bar" id="progressBar"></div>
+  <div id="gameContent"></div>
+  <div id="endScreen" class="end-screen"></div>
+</div>
+
+<script>
+// ===== DATA: 7 volumes of The Republic =====
+const VOLUMES = [
+  {
+    id: 'cave',
+    chapter: '第七卷',
+    icon: '🕯️',
+    title: '洞穴隐喻',
+    source: '《理想国》514a-520a',
+    intro: '你从小生活在一个洞穴中，手脚被绑住，只能面朝墙壁。你身后的火堆照亮了墙上的影子——你认为那就是真实的世界。有一天，你挣脱了锁链，转身看到了火堆，然后被拖出洞穴，第一次见到了太阳。',
+    scenario: '挣脱锁链后，你看到了真实的世界。但现在你需要回到洞穴里去告诉其他人——他们不会相信你，甚至会嘲笑你、想杀死你。你选择怎么做？',
+    choices: [
+      {
+        text: '回到洞穴，试图告诉其他人真相，即使他们可能拒绝你',
+        correct: true,
+        feedback: '✅ 正确。在柏拉图看来，哲学家有责任回到洞穴（城邦）去统治和启蒙。你选择了哲学家的道路——知识不是用来独享的，是用来解放他人的。',
+        quote: '“被迫生活在恶中的人，没有机会主动离开洞穴——需要有人回去引导他们。”——柏拉图'
+      },
+      {
+        text: '留在外面，享受真实的世界，不再回去',
+        correct: false,
+        feedback: '❌ 你的选择可以理解，但不是柏拉图的答案。他认为已经见到真相的人有义务回去帮助还困在洞穴中的人。哲学家不能只追求个人的解脱。',
+        quote: '“我们作为这个城邦的创立者，要强迫那些禀赋最好的人去获得我们所说的最高知识，看见善，然后……下到囚徒中去。”——柏拉图'
+      }
+    ]
+  },
+  {
+    id: 'gyges',
+    chapter: '第二卷',
+    icon: '💍',
+    title: '裘格斯戒指',
+    source: '《理想国》359b-360d',
+    intro: '有一个牧羊人叫裘格斯。一场地震后，他在一个洞穴里发现了一枚金戒指——戴上戒指，转动戒面，就能隐身。他利用这枚戒指潜入王宫，勾引王后、杀死国王、夺取了王位。',
+    scenario: '如果你得到了一枚能让你隐身的戒指——你做的任何事都不会被任何人知道，不会被惩罚、不会被谴责。你还会选择做一个正直的人吗？',
+    choices: [
+      {
+        text: '仍然选择做一个正直的人——正义的价值不取决于是否被发现',
+        correct: true,
+        feedback: '✅ 正确。这是柏拉图的答案——正义是灵魂的健康状态，不是社会契约。你做正义的事，不是因为害怕惩罚，而是因为不正义会让你的灵魂陷入混乱。',
+        quote: '“正义是灵魂自身的健康、美和良好状态，不正义是灵魂的疾病、丑陋和软弱。”——柏拉图'
+      },
+      {
+        text: '在不被惩罚的前提下，当然会做一些对自己有利的事',
+        correct: false,
+        feedback: '❌ 这是格劳孔（Glaucon）提出的挑战——大多数人都会这样选择。但柏拉图要论证的是：即使有了隐身的权力，正义的人仍然选择正义，因为正义本身就是好的，而不仅仅是它的后果。',
+        quote: '“我们追求正义，不仅因为它带来的声誉，更因为它本身就是善。”——柏拉图（苏格拉底之口）'
+      }
+    ]
+  },
+  {
+    id: 'city',
+    chapter: '第二至四卷',
+    icon: '🏛️',
+    title: '理想城的诞生',
+    source: '《理想国》369a-427a',
+    intro: '苏格拉底说：要理解什么是正义，最好的办法是在城邦的尺度上看——建立一个理想的城邦，看看它需要什么。城邦需要三类人：生产者（农民、工匠、商人）、护卫者（士兵）、统治者（哲学家王）。',
+    scenario: '你正在建立一座理想的城邦。公民们提出不同诉求：生产者想要自由买卖，护卫者想要荣誉和地位，哲学家想要真理——而他们都有道理。城邦的正义取决于什么？',
+    choices: [
+      {
+        text: '城邦的正义 = 每个人做自己分内的事，不越界',
+        correct: true,
+        feedback: '✅ 正确。柏拉图认为城邦的正义就是：每个人只做自己天性适合做的事，不干涉他人。生产者生产、护卫者守卫、统治者统治——各司其职就是正义。',
+        quote: '“正义就是只做自己的事而不干涉别人。——当木匠试图做鞋匠的事，或者军人试图做立法者的事……这种互相干涉给城邦带来最大的伤害。”——柏拉图'
+      },
+      {
+        text: '城邦的正义 = 财富平均分配，消灭阶级差异',
+        correct: false,
+        feedback: '❌ 柏拉图恰恰认为人天生不平等——有人适合做哲学王，有人适合做战士，有人适合做生产者。问题不是消除差异，而是让每个人找到自己的位置。',
+        quote: '“各人性格不同，适合做不同的工作……一个人做适合自己天性的事，效率最高，也最幸福。”——柏拉图'
+      }
+    ]
+  },
+  {
+    id: 'soul',
+    chapter: '第四卷',
+    icon: '🧠',
+    title: '灵魂三分',
+    source: '《理想国》435e-441c',
+    intro: '苏格拉底在城邦中找到了正义，然后将它映射到个人灵魂上。城邦有三部分，灵魂也有三部分：理性（对应统治者）、激情（对应护卫者）、欲望（对应生产者）。灵魂的正义和城邦的正义遵循同一原则。',
+    scenario: '你今天有一件重要的工作需要完成，但你的手机收到了一条推送——你最喜欢的游戏在打折。同时，你的朋友叫你晚上出去聚会。你的欲望说"买游戏去聚会"，你的激情说"我要证明我能抵抗诱惑"，你的理性说"先把工作做完"。',
+    choices: [
+      {
+        text: '让理性统治——分析利弊后做出决定，并由理性的判断来指导行动',
+        correct: true,
+        feedback: '✅ 正确。柏拉图认为灵魂的正义就是理性统治、激情辅助、欲望服从。当理性掌舵时，人就是一个正义的人。这不是压抑——而是秩序。',
+        quote: '“一个人的正义就是：他灵魂中的每一部分都做自己分内的事——理性统治，激情辅助，欲望服从。”——柏拉图'
+      },
+      {
+        text: '跟随激情——靠意志力强迫自己工作，战胜欲望',
+        correct: false,
+        feedback: '❌ 接近但不完全正确。激情（意志力）在柏拉图看来是理性的盟友而不是主人。如果只是靠意志力硬撑而没有理性的理解，这种状态是不稳定的。正义需要理性真正理解"为什么"。',
+        quote: '“理性应当统治，因为它有智慧和预见力；激情应当是它的盟友，服从它的指挥。”——柏拉图'
+      }
+    ]
+  },
+  {
+    id: 'ship',
+    chapter: '第六卷',
+    icon: '⛵',
+    title: '国家之船',
+    source: '《理想国》487e-489a',
+    intro: '想象一艘船。船主高大强壮但有点聋、有点近视——他不懂航海。船员们争论谁应该掌舵，每个人都觉得自己会，但没人真正学过航海。他们拉帮结派，争权夺利。真正的航海家却被他们嘲笑为"观星者"、"不实用的人"。',
+    scenario: '这艘船需要一个真正懂得航海的人来掌舵。但船员们不信任他——因为他不像他们那样喝酒、结党、吹嘘。你会怎么决定这艘船的命运？',
+    choices: [
+      {
+        text: '让真正懂航海的人掌舵，即使大多数船员反对他',
+        correct: true,
+        feedback: '✅ 正确。这就是柏拉图对民主的批评——大多数人并不具备判断谁最适合统治的能力。优秀的统治者（哲学家王）可能不受欢迎，但他是唯一真正懂得如何驾驶这艘船的人。',
+        quote: '“在民主制度下，真正有智慧的人被排挤，就像船上最有经验的航海家被船员们嘲笑为‘观星者’。”——柏拉图'
+      },
+      {
+        text: '让船员们投票——多数人的意见决定谁来掌舵',
+        correct: false,
+        feedback: '❌ 这正是柏拉图要批评的。他认为民主的致命缺陷是：多数人的选择不等于正确的选择。如果医生也需要投票来决定，手术还能做吗？统治也一样——它是一门需要专业知识的技术。',
+        quote: '“如果一个人要航海或看病，我们要求他必须受过专业训练——但轮到统治城邦时，我们却认为任何人都可以。”——柏拉图'
+      }
+    ]
+  },
+  {
+    id: 'forms',
+    chapter: '第五至七卷',
+    icon: '🌞',
+    title: '理型论与太阳比喻',
+    source: '《理想国》504e-511e',
+    intro: '柏拉图说：我们看到的每一张具体的桌子，都不是"真正的桌子"——它们都是对"桌子的理型"（Idea/Form）的不完美模仿。真正的桌子是完美的、永恒不变的，只能被理智把握，不能被眼睛看见。太阳比喻进一步说明：善的理型（Form of the Good）是知识的终极源头，就像太阳是万物生长和可见的源头。',
+    scenario: '你面前画了一个三角形。不管画得多精确，它都不是一个"完美的三角形"——它的边不够直、角不够准。但你的大脑里有一个"三角形"的概念，你知道真正的三角形应该是怎样的。这个"概念"从哪来的？',
+    choices: [
+      {
+        text: '我们天生就拥有对完美形式的认知——感官世界只是对它们的模糊模仿',
+        correct: true,
+        feedback: '✅ 正确。这就是柏拉图的核心理论：我们灵魂中本来就拥有对理型的知识，感官经验只是"唤醒"了它们。你之所以能判断一个三角形"不够完美"，是因为你心中已经有一个完美的三角形理型。',
+        quote: '“除非在善的理型的照耀下，否则我们的知识就像在黑夜中看东西——模糊而不确定。”——柏拉图'
+      },
+      {
+        text: '概念是从无数经验的归纳中抽象出来的——没有先天的知识',
+        correct: false,
+        feedback: '❌ 这是亚里士多德的观点，不是柏拉图的。柏拉图认为经验只能给你"近似值"，永远无法解释你为什么能判断"完美"——因为完美从未在经验中出现过。理型是先于经验存在的。',
+        quote: '“我们关于‘相等本身’的知识不是从看棍子或石头得来的——它在我们第一次看之前就已经存在于灵魂中。”——柏拉图'
+      }
+    ]
+  },
+  {
+    id: 'philosopher',
+    chapter: '第五至七卷',
+    icon: '👑',
+    title: '哲学家王',
+    source: '《理想国》473b-480a',
+    intro: '苏格拉底说了一句震撼了两千年的话："除非哲学家成为国王，或者国王成为哲学家，否则城邦永远不会摆脱罪恶。"为什么必须是哲学家？因为只有哲学家见过"善的理型"——他们知道什么是真正的正义、美、善，而不是被流行的意见牵着走。',
+    scenario: '你是一个刚刚登上王位的年轻国王。你面前有两类顾问：
+    A类：精明、擅长权术、知道怎么拉拢人心、懂得如何维持权力——但对"什么是好的统治"没有真正的思考。
+    B类：整天思考正义、真理和善的理念，不擅长社交，说话不讨好，但他真正理解什么是一个好社会。
+    你会把治理权交给谁？',
+    choices: [
+      {
+        text: '把治理权交给B，并让他培养你成为一个哲学家国王',
+        correct: true,
+        feedback: '✅ 正确！你做出了柏拉图眼中最好的选择。哲学家统治不是为了权力本身，而是因为他们理解了"善的理型"——就像最好的船长不是为了掌舵的快感，而是为了安全抵达彼岸。',
+        quote: '“除非哲学家成为我们这些城邦的国王，或者我们现在称为国王的人真正地、充分地研究哲学……否则城邦将永远不会摆脱罪恶。”——柏拉图，这句话被记了两千四百年。'
+      },
+      {
+        text: '让A治理，因为政治家需要的是务实的能力，不是抽象思考',
+        correct: false,
+        feedback: '❌ 你的选择正是世界上大多数城邦实际在做的事——也是柏拉图认为它们治理不好的原因。没有对"善"的理解，政治就会沦为权力的游戏。',
+        quote: '“人类的不幸源于他们不知道什么是善——如果他们知道，他们一定会去追求它。”——柏拉图'
+      }
+    ]
+  }
+];
+
+let currentLevel = 0;
+let score = 0;
+let answered = false;
+let gameHistory = [];
+
+function renderProgress() {
+  const bar = document.getElementById('progressBar');
+  bar.innerHTML = VOLUMES.map((v, i) =>
+    `<div class="progress-step ${i < currentLevel ? 'done' : i === currentLevel ? 'current' : ''}"></div>`
+  ).join('');
+  document.getElementById('levelNum').textContent = currentLevel + 1;
+  document.getElementById('totalLevels').textContent = VOLUMES.length;
+}
+
+function renderLevel() {
+  const vol = VOLUMES[currentLevel];
+  answered = false;
+  const container = document.getElementById('gameContent');
+  container.innerHTML = `
+    <div class="chapter">
+      <div class="num">第${currentLevel + 1}关 · ${vol.chapter}</div>
+      <h1>${vol.icon} ${vol.title}</h1>
+      <div class="source">${vol.source}</div>
+    </div>
+    <div class="scene">
+      <div class="icon">${vol.icon}</div>
+      <div class="text">${vol.intro}</div>
+    </div>
+    <div class="scene">
+      <div class="text"><span class="highlight">⚡ </span>${vol.scenario}</div>
+    </div>
+    <div class="choices" id="choices">
+      ${vol.choices.map((c, i) => `
+        <button class="choice" onclick="selectChoice(${i})" data-idx="${i}">${c.text}</button>
+      `).join('')}
+    </div>
+    <div class="feedback" id="feedback"></div>
+    <button class="next-btn" id="nextBtn" onclick="nextLevel()">下一卷 →</button>
+  `;
+  renderProgress();
+}
+
+function selectChoice(idx) {
+  if (answered) return;
+  answered = true;
+  const vol = VOLUMES[currentLevel];
+  const choice = vol.choices[idx];
+  const btns = document.querySelectorAll('.choice');
+  btns.forEach((b, i) => {
+    b.classList.add('disabled');
+    if (i === idx) b.classList.add(choice.correct ? 'correct' : 'wrong');
+  });
+
+  const fb = document.getElementById('feedback');
+  fb.className = `feedback show ${choice.correct ? 'good' : 'bad'}`;
+  fb.innerHTML = `${choice.feedback}<div class="cite">${choice.quote}</div>`;
+
+  if (choice.correct) score++;
+  gameHistory.push({ level: currentLevel, correct: choice.correct });
+
+  document.getElementById('nextBtn').classList.add('show');
+}
+
+function nextLevel() {
+  currentLevel++;
+  if (currentLevel >= VOLUMES.length) {
+    showEndScreen();
+  } else {
+    renderLevel();
+  }
+}
+
+function showEndScreen() {
+  document.getElementById('gameContent').style.display = 'none';
+  document.getElementById('progressBar').style.display = 'none';
+  document.querySelector('.header').style.display = 'none';
+
+  const end = document.getElementById('endScreen');
+  end.classList.add('show');
+  end.innerHTML = `
+    <div class="icon">🏛️</div>
+    <h1>你走出了洞穴</h1>
+    <p>你完成了《理想国》全部七卷的核心旅程。你已经理解了柏拉图用两千四百年时间留给我们的问题。</p>
+    <div class="stats">
+      <div class="stat"><div class="num">${score}/${VOLUMES.length}</div><div class="lbl">正确回答</div></div>
+      <div class="stat"><div class="num">7</div><div class="lbl">卷走过</div></div>
+      <div class="stat"><div class="num">${score >= VOLUMES.length ? '🏆' : '📖'}</div><div class="lbl">${score >= VOLUMES.length ? '完美通关' : '继续研读'}</div></div>
+    </div>
+    <div class="summary">
+      <strong>你已经理解的核心思想：</strong><br>
+      🕯️ 洞穴隐喻 — 教育不是灌输知识，而是让灵魂转向真实<br>
+      💍 裘格斯戒指 — 正义是灵魂的健康，不是社会的契约<br>
+      🏛️ 理想城 — 正义=各司其职<br>
+      🧠 灵魂三分 — 理性统治的和谐就是正义<br>
+      ⛵ 国家之船 — 统治是一门专业<br>
+      🌞 理型论 — 经验和先验的知识<br>
+      👑 哲学家王 — 知识即德性，德性即治理能力
+    </div>
+    <button class="restart-btn" onclick="restart()">🔄 重新走一遍</button>
+  `;
+}
+
+function restart() {
+  currentLevel = 0;
+  score = 0;
+  gameHistory = [];
+  document.getElementById('gameContent').style.display = 'block';
+  document.getElementById('progressBar').style.display = 'flex';
+  document.querySelector('.header').style.display = 'flex';
+  document.getElementById('endScreen').classList.remove('show');
+  renderLevel();
+}
+
+renderLevel();
+</script>
+</body>
+</html>
